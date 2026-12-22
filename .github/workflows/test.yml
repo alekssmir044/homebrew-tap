@@ -1,0 +1,56 @@
+name: Test alexfetch tap
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Formula/**"
+      - "Packages/**"
+      - "test/**"
+      - ".github/workflows/test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-15
+    timeout-minutes: 12
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_ANALYTICS: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+      HOMEBREW_NO_ENV_HINTS: 1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install using the full name on an Apple Silicon runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          sw_vers
+          brew --version
+          test ! -e "$(brew --prefix)/bin/alexfetch"
+          if ! command -v fastfetch; then echo 'Fastfetch absent before installation'; fi
+          git config --global credential.https://github.com.helper '!gh auth git-credential'
+          brew install alekssmir044/tap/alexfetch
+          git config --global --unset credential.https://github.com.helper
+      - name: Verify the command and its dependency
+        run: |
+          set -euo pipefail
+          fastfetch --version
+          alexfetch --version
+          brew test alekssmir044/tap/alexfetch
+      - name: Test zsh with temporary profiles
+        run: python3 test/zsh.py "$(brew --prefix)/opt/alexfetch"
+      - name: Remove the formula and check that Fastfetch remains
+        run: |
+          set -euo pipefail
+          brew uninstall alekssmir044/tap/alexfetch
+          test ! -e "$(brew --prefix)/bin/alexfetch"
+          test ! -e "$(brew --prefix)/opt/alexfetch"
+          fastfetch --version
+          brew untap alekssmir044/tap
