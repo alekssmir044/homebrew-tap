@@ -11,8 +11,11 @@ class Alexfetch < Formula
 
   depends_on arch: :arm64
   depends_on :macos
-  depends_on macos: :ventura
   depends_on "fastfetch"
+
+  on_macos do
+    depends_on macos: :ventura
+  end
 
   def install
     libexec.install "runtime/stage5", "runtime/stage6"
