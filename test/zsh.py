@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import signal
 import sys
@@ -55,7 +56,11 @@ def check(home, mode):
         assert read(fd, until=ready).count(probe) == 1, "Manual launch failed"
         os.write(fd, "print Привет".encode())
         frames = read(fd, .6)
-        assert frames.count(b"\x1b7") > 1 and b"\x1b8" in frames, "No animation during input"
+        # A Terminal.app update may use multiple short cursor round trips.
+        trips = re.findall(rb"\x1b7.*?\x1b8", frames, re.DOTALL)
+        assert frames.count(b"\r\x1b8") > 1 and trips, "No animation during input"
+        assert max(map(len, trips)) <= 512, "Cursor left the prompt for a large update"
+        assert b"\x1b[?25" not in frames, "Cursor visibility changed"
         os.write(fd, b"\r")
         output = read(fd, until=ready).split(accept, 1)[1]
         assert "\r\nПривет\r\n".encode() in output, "Typed text lost"
