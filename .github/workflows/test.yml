@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   install:
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 12
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Install using the full name on an Apple Silicon runner
         env:
-          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: 0
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
@@ -39,9 +39,7 @@ jobs:
           else
             echo 'Fastfetch absent before installation'
           fi
-          git config --global credential.https://github.com.helper '!gh auth git-credential'
           brew install alekssmir044/tap/alexfetch
-          git config --global --unset credential.https://github.com.helper
       - name: Verify the command and its dependency
         run: |
           set -euo pipefail
